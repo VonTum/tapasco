@@ -72,6 +72,7 @@ final case class BulkImportJob(csvFile: Path) extends Job("bulkimport")
   * @param deleteProjects   Delete the Vivado project files after the run (opt.).
   * @param extraPlugins     Additional plugin files (or directories of *.tcl files) sourced as platform plugins (opt.).
   * @param extraConstraints Additional XDC files (or directories of *.xdc files) added to the Vivado project (opt.).
+  * @param extraIPRepositories Additional IP repository directories added to the Vivado IP catalog (opt.).
   **/
 final case class ComposeJob(
                              composition: Composition,
@@ -85,7 +86,8 @@ final case class ComposeJob(
                              skipSynthesis: Option[Boolean] = None,
                              deleteProjects: Option[Boolean] = None,
                              extraPlugins: Option[Seq[Path]] = None,
-                             extraConstraints: Option[Seq[Path]] = None) extends Job("compose") {
+                             extraConstraints: Option[Seq[Path]] = None,
+                             extraIPRepositories: Option[Seq[Path]] = None) extends Job("compose") {
   /** Returns the selected composer tool implementation. */
   lazy val implementation: Composer.Implementation = Composer.Implementation(_implementation)
 
@@ -101,11 +103,12 @@ final case class ComposeJob(
   def targets: Seq[Target] =
     for {a <- architectures.toSeq.sortBy(_.name); p <- platforms.toSeq.sortBy(_.name)} yield Target(a, p)
 
-  /** Returns a copy with relative extra plugin/constraint paths resolved against `base` and made absolute. */
+  /** Returns a copy with relative extra plugin/constraint/IP repository paths resolved against `base` and made absolute. */
   def resolvePaths(base: Path): ComposeJob = {
     def abs(ps: Option[Seq[Path]]): Option[Seq[Path]] =
       ps map (_ map (p => base.toAbsolutePath.resolve(p).normalize()))
-    copy(extraPlugins = abs(extraPlugins), extraConstraints = abs(extraConstraints))
+    copy(extraPlugins = abs(extraPlugins), extraConstraints = abs(extraConstraints),
+      extraIPRepositories = abs(extraIPRepositories))
   }
 }
 

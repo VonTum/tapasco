@@ -126,7 +126,8 @@ package object json {
       (JsPath \ "SkipSynthesis").readNullable[Boolean] ~
       (JsPath \ "DeleteProjects").readNullable[Boolean] ~
       (JsPath \ "ExtraPlugins").readNullable[Seq[Path]] ~
-      (JsPath \ "ExtraConstraints").readNullable[Seq[Path]]
+      (JsPath \ "ExtraConstraints").readNullable[Seq[Path]] ~
+      (JsPath \ "ExtraIPRepositories").readNullable[Seq[Path]]
     ) (ComposeJob.apply _)
 
   implicit val composeJobWrites: Writes[ComposeJob] = (
@@ -142,7 +143,8 @@ package object json {
       (JsPath \ "SkipSynthesis").writeNullable[Boolean] ~
       (JsPath \ "DeleteProjects").writeNullable[Boolean] ~
       (JsPath \ "ExtraPlugins").writeNullable[Seq[Path]] ~
-      (JsPath \ "ExtraConstraints").writeNullable[Seq[Path]]
+      (JsPath \ "ExtraConstraints").writeNullable[Seq[Path]] ~
+      (JsPath \ "ExtraIPRepositories").writeNullable[Seq[Path]]
     ) (unlift(ComposeJob.unapply _ andThen (_ map ("Compose" +: _))))
   /* ComposeJob @} */
 

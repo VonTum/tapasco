@@ -194,7 +194,10 @@ configuration via `tapasco -n config.json`.
           "platform's plugins directory); quote a path that contains one of ,;:") &
         Arg("--extraConstraints PATH+", "list of additional XDC files, or directories whose" ~
           "*.xdc files, are added to the Vivado project before synthesis (after the" ~
-          "platform's own constraints); quote a path that contains one of ,;:")) &
+          "platform's own constraints); quote a path that contains one of ,;:") &
+        Arg("--extraIPRepositories PATH+", "list of additional IP repository directories" ~
+          "added to the Vivado IP catalog, so their IP can be used by plugins;" ~
+          "quote a path that contains one of ,;:")) &
       "" &
       s"NOTE: Currently the  total number of PEs must be <= ${PLATFORM_NUM_SLOTS}." &
       s"IMPORTANT: The maximum runtime of a compose job is limited is limited dependent on the platform.")

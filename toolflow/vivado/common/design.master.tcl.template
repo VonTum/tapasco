@@ -95,6 +95,21 @@ set_msg_config -suppress -id {[xilinx.com:ip:axi_intc:4.1-7]}
 # loadout-specific configuration
 @@COMPOSITION@@
 
+# add the job's ExtraIPRepositories to the IP catalog (after the composition, which sets the project's IP_REPO_PATHS,
+# and before the block design is created, so architecture, platform and plugins can instantiate their IP)
+set extra_ip_repositories [list @@EXTRA_IP_REPOSITORIES@@]
+if {[llength $extra_ip_repositories] > 0} {
+  foreach repo $extra_ip_repositories {
+    if {![file isdirectory $repo]} {
+      puts "ERROR: extra IP repository '$repo' is not a directory"
+      exit 1
+    }
+    puts "Adding extra IP repository $repo ..."
+  }
+  set_property IP_REPO_PATHS [concat [get_property IP_REPO_PATHS [current_project]] $extra_ip_repositories] [current_project]
+  update_ip_catalog
+}
+
 # create design
 create_bd_design -quiet [platform::get_bd_name]
 

@@ -26,6 +26,7 @@
   **/
 package tapasco.jobs.executors
 
+import java.nio.file.{Files, Path}
 import java.util.concurrent.Semaphore
 
 import tapasco.base._
@@ -37,7 +38,26 @@ private object Compose extends Executor[ComposeJob] {
   private implicit val logger = tapasco.Logging.logger(getClass)
 
   def execute(job: ComposeJob)
-             (implicit cfg: Configuration, tsk: Tasks): Boolean = {
+             (implicit cfg: Configuration, tsk: Tasks): Boolean =
+    checkExtraPaths(job) && compose(job)
+
+  /** Checks the extra plugins, constraints and IP repositories before any HLS or Vivado run is started. */
+  private def checkExtraPaths(job: ComposeJob): Boolean = {
+    def fileOrDirectory(p: Path): Boolean = Files.isRegularFile(p) || Files.isDirectory(p)
+    def check(paths: Option[Seq[Path]], valid: Path => Boolean, error: String): Seq[Path] = {
+      val invalid = paths.getOrElse(Seq()) filterNot valid
+      invalid foreach (p => logger.error(error, p.toAbsolutePath.normalize))
+      invalid
+    }
+    val invalid =
+      check(job.extraPlugins, fileOrDirectory, "extra plugin '{}' is neither a file nor a directory") ++
+      check(job.extraConstraints, fileOrDirectory, "extra constraints '{}' are neither a file nor a directory") ++
+      check(job.extraIPRepositories, Files.isDirectory(_), "extra IP repository '{}' is not a directory")
+    invalid.isEmpty
+  }
+
+  private def compose(job: ComposeJob)
+                     (implicit cfg: Configuration, tsk: Tasks): Boolean = {
     val signal = new Semaphore(0)
 
     logger.trace("composition: {}", job.composition)
@@ -90,7 +110,8 @@ private object Compose extends Executor[ComposeJob] {
         onComplete = _ => signal.release(),
         deleteOnFail = job.deleteProjects,
         extraPlugins = job.extraPlugins getOrElse Seq(),
-        extraConstraints = job.extraConstraints getOrElse Seq()
+        extraConstraints = job.extraConstraints getOrElse Seq(),
+        extraIPRepositories = job.extraIPRepositories getOrElse Seq()
       )
 
       composeTasks foreach {

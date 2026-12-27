@@ -48,7 +48,7 @@ private object ComposeParser {
 
   private def options: Parser[ComposeJob => ComposeJob] =
     (implementation | architectures | platforms | features | debugMode | skipSynth | effortLevel | delProj |
-      extraPlugins | extraConstraints).rep
+      extraPlugins | extraConstraints | extraIPRepositories).rep
       .map(opts => (opts map (applyOption _) fold jobid) (_ andThen _))
 
   private val effortModes: Set[String] = Set("fastest", "fast", "normal",
@@ -69,6 +69,10 @@ private object ComposeParser {
     (longOption("extraConstraints", "ExtraConstraints") ~ ws ~/ seqOne(pluginPath) ~ ws)
       .opaque(s"list of XDC files or directories separated by one of $seqSepChars")
 
+  private def extraIPRepositories: Parser[(String, Seq[Path])] =
+    (longOption("extraIPRepositories", "ExtraIPRepositories") ~ ws ~/ seqOne(pluginPath) ~ ws)
+      .opaque(s"list of IP repository directories separated by one of $seqSepChars")
+
   private def applyOption(opt: (String, _)): ComposeJob => ComposeJob =
     opt match {
       case ("Implementation", i: String) => _.copy(_implementation = i)
@@ -86,6 +90,7 @@ private object ComposeParser {
       case ("SkipSynthesis", s: Boolean) => _.copy(skipSynthesis = Some(s))
       case ("ExtraPlugins", ds: Seq[Path@unchecked]) => _.copy(extraPlugins = Some(ds))
       case ("ExtraConstraints", cs: Seq[Path@unchecked]) => _.copy(extraConstraints = Some(cs))
+      case ("ExtraIPRepositories", rs: Seq[Path@unchecked]) => _.copy(extraIPRepositories = Some(rs))
       case o => throw new Exception(s"parsed illegal option: $o")
     }
 }
