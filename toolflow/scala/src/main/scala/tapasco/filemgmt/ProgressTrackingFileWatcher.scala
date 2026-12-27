@@ -103,13 +103,17 @@ class ProgressTrackingFileWatcher(_logger: Option[Logger] = None, pollInterval: 
     * @param returnCode return code
     */
   def closeWithReturnCode(returnCode: Int): Unit = {
-    if (returnCode == 0) {
+    if (currentState == -1) {
+      // no line was ever read from the log, i.e., Vivado did not get far enough to write one
+      // (e.g., it could not be launched or failed during startup)
+      logger.error("Vivado crashed before writing any progress to the log file (exit code %d, Total Elapsed: %s)"
+        .format(returnCode, timeString(start)))
+    } else if (returnCode == 0) {
       logger.info("Finished %s after %s (Total Elapsed: %s)".format(progressionStringsInfo(currentState)._2, timeString(stageStart), timeString(start)))
-      super.closeAll()
     } else {
       logger.error("%s failed after %s (Total Elapsed: %s)".format(progressionStringsInfo(currentState)._2, timeString(stageStart), timeString(start)))
-      super.closeAll()
     }
+    super.closeAll()
   }
 
   addListener(listener)
